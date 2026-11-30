@@ -13,7 +13,7 @@ export const DIFF_PALETTE = Object.freeze({
   light: Object.freeze({
     addBg: "#d9ffd9",
     addEmphBg: "#aaf2b4",
-    addFg: "#188038",
+    addFg: "#137333",
     delBg: "#ffecec",
     delEmphBg: "#ffc6c6",
     delFg: "#c5221f",

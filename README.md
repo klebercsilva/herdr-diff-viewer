@@ -7,7 +7,7 @@ A [Herdr Desktop](https://herdr.dev) Changes/Diff panel mod that replaces Herdr'
 ## Features
 
 - **High-contrast Antigravity-style diff palettes**: Replaces faint low-alpha (`18`) tinted backgrounds with distinct, readable greens and reds tuned separately for dark and light Herdr themes (automatically detected from `theme().background` luminance).
-- **Token-level inline diff highlighting**: Pairs consecutive deletion (`-`) and addition (`+`) blocks and highlights only the changed tokens on each line with a stronger emphasis fill, making single-identifier edits stand out immediately.
+- **Token-level LCS inline diff highlighting**: Matches consecutive deletion (`-`) and addition (`+`) lines by order-preserving similarity (staying aligned across mid-block insertions or deletions) and runs a token-level LCS diff so multiple edits on the same line stand out cleanly without false matches on indentation.
 - **Clear gutter and sign column**: Displays color-coded line numbers alongside a bold `+` / `-` sign column so added, removed, and context lines are unmistakable even at a glance.
 - **High-contrast hunk headers & diff stats**: Renders `@@ ... @@` hunk headers in crisp blue on `theme().raised`, and styles file badges (`A`, `D`, `U`) plus `+add` / `−del` counters using the active palette.
 - **Drop-in replacement for Herdr's `changes` panel**: Preserves full Git status watching, virtualized vertical/horizontal scrolling, untracked file preview, remote-machine support, and staging/committing (`git add -A && git commit -m ...`), while keeping Herdr's shipped `changes` mod untouched across updates.
@@ -19,7 +19,7 @@ A [Herdr Desktop](https://herdr.dev) Changes/Diff panel mod that replaces Herdr'
 | --- | --- | --- | --- |
 | `addBg` | `#0e340f` | `#d9ffd9` | Added row background |
 | `addEmphBg` | `#2e732e` | `#aaf2b4` | Added inline changed-token highlight |
-| `addFg` | `#81c995` | `#188038` | Added gutter number, `+` sign, `A` badge, `+N` stats |
+| `addFg` | `#81c995` | `#137333` | Added gutter number, `+` sign, `A` badge, `+N` stats |
 | `delBg` | `#350d0e` | `#ffecec` | Removed row background |
 | `delEmphBg` | `#732022` | `#ffc6c6` | Removed inline changed-token highlight |
 | `delFg` | `#f28b82` | `#c5221f` | Removed gutter number, `-` sign, `D`/`U` badges, `−N` stats |

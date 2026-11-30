@@ -50,36 +50,110 @@ test("inlineSegments highlights changed middle tokens on paired lines", () => {
   });
 });
 
-test("inlineSegments returns null for identical, blank, or low-similarity lines", () => {
+test("inlineSegments isolates multiple separate edits on the same line via token LCS", () => {
+  const res = inlineSegments("sendRequest(hostA, timeoutMs, retriesOld);", "sendRequest(hostB, timeoutMs, retriesNew);");
+  assert.deepEqual(res, {
+    oldSpans: [
+      { text: "sendRequest(", emph: false },
+      { text: "hostA", emph: true },
+      { text: ", timeoutMs, ", emph: false },
+      { text: "retriesOld", emph: true },
+      { text: ");", emph: false },
+    ],
+    newSpans: [
+      { text: "sendRequest(", emph: false },
+      { text: "hostB", emph: true },
+      { text: ", timeoutMs, ", emph: false },
+      { text: "retriesNew", emph: true },
+      { text: ");", emph: false },
+    ],
+  });
+});
+
+test("inlineSegments preserves unchanged sub-expressions when wrapped in a new call", () => {
+  const oldLine = "  const backoff = config.baseDelayMs * Math.pow(2, attempt);";
+  const newLine = "  const exponential = Math.min(config.maxDelayMs, config.baseDelayMs * Math.pow(2, attempt));";
+  const res = inlineSegments(oldLine, newLine);
+  assert.ok(res);
+  assert.equal(res.oldSpans.map((s) => s.text).join(""), oldLine);
+  assert.equal(res.newSpans.map((s) => s.text).join(""), newLine);
+  assert.ok(res.oldSpans.some((s) => !s.emph && s.text.includes("config.baseDelayMs * Math.pow(2, attempt)")));
+  assert.ok(res.newSpans.some((s) => !s.emph && s.text.includes("config.baseDelayMs * Math.pow(2, attempt")));
+  assert.ok(res.oldSpans.some((s) => s.emph && s.text === "backoff"));
+  assert.ok(res.newSpans.some((s) => s.emph && s.text === "exponential"));
+  assert.ok(res.newSpans.some((s) => s.emph && s.text === "Math.min(config.maxDelayMs, "));
+});
+
+test("inlineSegments bridges whitespace-only gaps between adjacent emphasized tokens", () => {
+  const res = inlineSegments("const label = old alpha;", "const label = new beta;");
+  assert.deepEqual(res, {
+    oldSpans: [
+      { text: "const label = ", emph: false },
+      { text: "old alpha", emph: true },
+      { text: ";", emph: false },
+    ],
+    newSpans: [
+      { text: "const label = ", emph: false },
+      { text: "new beta", emph: true },
+      { text: ";", emph: false },
+    ],
+  });
+});
+
+test("inlineSegments rejects identical, blank, low-similarity, and indentation-only matches", () => {
   assert.equal(inlineSegments("same line", "same line"), null);
   assert.equal(inlineSegments("   ", "new code"), null);
   assert.equal(inlineSegments("alpha beta gamma", "1234567890 !@#$%^&*()"), null);
+  assert.equal(
+    inlineSegments("                const alpha = fetchUsers();", "                return totalAmount * taxRate;"),
+    null
+  );
 });
 
-test("diffRows tracks line numbers and pairs consecutive deletion and addition blocks", () => {
+test("diffRows pairs matching lines across insertions inside a -/+ block", () => {
   const rows = diffRows([
-    "@@ -16,4 +16,5 @@ export function demo()",
-    " const a = 1;",
-    "-const retryLimit = 3;",
-    "-const mode = 'legacy';",
-    "+const retryLimit = 5;",
-    "+const mode = 'strict';",
-    "+const audit = true;",
-    " return a;",
+    "@@ -8,5 +8,6 @@ export const DEFAULT_RETRY: RetryConfig = {",
+    "-  maxAttempts: 3,",
+    "-  baseDelayMs: 250,",
+    "-  jitterRatio: 0.1,",
+    "+  maxAttempts: 5,",
+    "+  baseDelayMs: 200,",
+    "+  maxDelayMs: 8_000,",
+    "+  jitterRatio: 0.25,",
+    " };",
   ]);
 
   assert.equal(rows[0].kind, "@");
-  assert.deepEqual({ kind: rows[1].kind, number: rows[1].number }, { kind: " ", number: 16 });
-  assert.deepEqual({ kind: rows[2].kind, number: rows[2].number }, { kind: "-", number: 17 });
-  assert.deepEqual({ kind: rows[3].kind, number: rows[3].number }, { kind: "-", number: 18 });
-  assert.deepEqual({ kind: rows[4].kind, number: rows[4].number }, { kind: "+", number: 17 });
-  assert.deepEqual({ kind: rows[5].kind, number: rows[5].number }, { kind: "+", number: 18 });
-  assert.deepEqual({ kind: rows[6].kind, number: rows[6].number }, { kind: "+", number: 19 });
-  assert.deepEqual({ kind: rows[7].kind, number: rows[7].number }, { kind: " ", number: 20 });
+  assert.deepEqual({ kind: rows[1].kind, number: rows[1].number }, { kind: "-", number: 8 });
+  assert.deepEqual({ kind: rows[3].kind, number: rows[3].number }, { kind: "-", number: 10 });
+  assert.deepEqual({ kind: rows[4].kind, number: rows[4].number }, { kind: "+", number: 8 });
+  assert.deepEqual({ kind: rows[6].kind, number: rows[6].number }, { kind: "+", number: 10 });
+  assert.deepEqual({ kind: rows[7].kind, number: rows[7].number }, { kind: "+", number: 11 });
+  assert.deepEqual({ kind: rows[8].kind, number: rows[8].number }, { kind: " ", number: 12 });
 
-  assert.ok(rows[2].segments?.some((s) => s.emph && s.text === "3"));
+  assert.ok(rows[1].segments?.some((s) => s.emph && s.text === "3"));
   assert.ok(rows[4].segments?.some((s) => s.emph && s.text === "5"));
-  assert.ok(rows[3].segments?.some((s) => s.emph && s.text === "legacy"));
-  assert.ok(rows[5].segments?.some((s) => s.emph && s.text === "strict"));
+  assert.ok(rows[2].segments?.some((s) => s.emph && s.text === "250"));
+  assert.ok(rows[5].segments?.some((s) => s.emph && s.text === "200"));
+  // Pure inserted line remains unpaired while jitterRatio pairs cleanly across it.
   assert.equal(rows[6].segments, undefined);
+  assert.ok(rows[3].segments?.some((s) => s.emph && s.text === "1"));
+  assert.ok(rows[7].segments?.some((s) => s.emph && s.text === "25"));
+});
+
+test("diffRows pairs matching lines across deletions inside a -/+ block", () => {
+  const rows = diffRows([
+    "@@ -1,3 +1,2 @@",
+    "-const host = 'staging';",
+    "-const debugFlag = true;",
+    "-const port = 3000;",
+    "+const host = 'prod';",
+    "+const port = 8080;",
+  ]);
+
+  assert.ok(rows[1].segments?.some((s) => s.emph && s.text === "staging"));
+  assert.equal(rows[2].segments, undefined);
+  assert.ok(rows[3].segments?.some((s) => s.emph && s.text === "3000"));
+  assert.ok(rows[4].segments?.some((s) => s.emph && s.text === "prod"));
+  assert.ok(rows[5].segments?.some((s) => s.emph && s.text === "8080"));
 });

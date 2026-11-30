@@ -329,7 +329,7 @@ export default class DiffViewer extends View {
 
   diffRow({ kind, number, text, segments }, t, p, size) {
     const height = rowHeight(size);
-    if (kind === "@") return div().w_full().px(12).h(height).flex_none().flex().items_center().truncate().bg(t.raised).text_color(p.hunkFg).child(text);
+    if (kind === "@") return div().w_full().pl(12).pr(16).h(height).flex_none().flex().items_center().truncate().bg(t.raised).text_color(p.hunkFg).child(text);
     const added = kind === "+", removed = kind === "-";
     const rowBg = added ? p.addBg : removed ? p.delBg : null;
     const accent = added ? p.addFg : removed ? p.delFg : t.dim;
@@ -339,7 +339,7 @@ export default class DiffViewer extends View {
       ? h_flex().flex_1().min_w(0).h_full().items_center().overflow_hidden().when(Boolean(lineFg), (e) => e.text_color(lineFg))
         .children(segments.map((seg) => div().flex_none().whitespace_nowrap().when(seg.emph, (e) => e.h_full().flex().items_center().bg(emphBg)).child(seg.text)))
       : div().flex_1().min_w(0).truncate().when(Boolean(lineFg), (e) => e.text_color(lineFg)).child(text);
-    return h_flex().w_full().h(height).flex_none().pl(6).items_center().when(Boolean(rowBg), (e) => e.bg(rowBg))
+    return h_flex().w_full().h(height).flex_none().pl(6).pr(16).items_center().when(Boolean(rowBg), (e) => e.bg(rowBg))
       .child(div().w(this.gutter(size)).flex_none().text_right().text_color(accent).child(number === undefined ? "" : String(number)))
       .child(div().w(Math.ceil(charWidth(size) * 2)).flex_none().text_center().font_semibold().text_color(accent).child(added ? "+" : removed ? "-" : " "))
       .child(content);
@@ -382,7 +382,7 @@ export default class DiffViewer extends View {
       .when(this.limited, (el) => el.child(div().px(12).py(4).text_size(11).text_color(t.dim).child("Showing the first 1,000 changed files")))
       .child(div().flex_1().min_h(0).relative().font_family(settings().font_family ?? "JetBrains Mono").text_size(size)
         .child(div().id("changes-diff-x").size_full().overflow_x_scrollbar()
-          .child(div().w_full().min_w(Math.max(300, this.longest * charWidth(size) + this.gutter(size) + signWidth + 28)).h_full()
+          .child(div().w_full().min_w(Math.max(300, Math.ceil(this.longest * charWidth(size)) + this.gutter(size) + signWidth + 44)).h_full()
             .child(v_virtual_list("changes-diff", this.rows.length, rowHeight(size), (i) => String(i),
               (range) => this.rows.slice(range.start, range.end).map((row) => this.diffRow(row, t, p, size))).size_full())))
         .child(Scrollbar.vertical("changes-diff").viewport_from_layout().absolute().inset_0())
